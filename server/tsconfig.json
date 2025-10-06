@@ -5,7 +5,7 @@
 			"ES2024"
 		],
 		"module": "commonjs",
-		"moduleResolution": "bundler",
+		"moduleResolution": "node",
 		"sourceMap": true,
 		"strict": true,
 		"outDir": "out",
