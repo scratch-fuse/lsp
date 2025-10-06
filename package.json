@@ -1,5 +1,5 @@
 {
-	"name": "@scratch-fuse/lsp",
+	"name": "fuse-language",
 	"description": "Language Server Protocol support for the FUSE programming language",
 	"author": "FurryR",
 	"license": "MPL-2.0",

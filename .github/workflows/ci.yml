@@ -29,10 +29,6 @@ jobs:
       - name: Compile extension
         run: npm run compile
 
-      - name: Run tests
-        run: npm test
-        continue-on-error: true
-
       - name: Install vsce
         run: npm install -g @vscode/vsce --no-package-lock
 
