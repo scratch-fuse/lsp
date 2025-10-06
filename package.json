@@ -1,0 +1,56 @@
+{
+	"name": "@scratch-fuse/lsp",
+	"description": "Language Server Protocol support for the FUSE programming language",
+	"author": "FurryR",
+	"license": "MPL-2.0",
+	"version": "1.0.0",
+	"repository": {
+		"type": "git",
+		"url": "https://github.com/scratch-fuse/lsp"
+	},
+	"categories": [],
+	"engines": {
+		"vscode": "^1.100.0"
+	},
+	"main": "./client/out/extension",
+	"contributes": {
+		"languages": [
+			{
+				"id": "fuse",
+				"aliases": ["FUSE Language", "fuse"],
+				"extensions": [".fuse"],
+				"configuration": "./client/language-configuration.json"
+			}
+		],
+		"grammars": [
+			{
+				"language": "fuse",
+				"scopeName": "source.fuse",
+				"path": "./syntaxes/fuse.tmLanguage.json"
+			}
+		],
+		"configuration": {
+			"type": "object",
+			"title": "FUSE Configuration",
+			"properties": {}
+		}
+	},
+	"scripts": {
+		"vscode:prepublish": "npm run compile",
+		"compile": "tsc -b",
+		"watch": "tsc -b -w",
+		"lint": "eslint",
+		"postinstall": "cd client && npm install && cd ../server && npm install && cd ..",
+		"test": "sh ./scripts/e2e.sh"
+	},
+	"devDependencies": {
+		"@eslint/js": "^9.13.0",
+		"@stylistic/eslint-plugin": "^2.9.0",
+		"@types/mocha": "^10.0.6",
+		"@types/node": "^22",
+		"eslint": "^9.13.0",
+		"mocha": "^10.3.0",
+		"typescript": "^5.9.2",
+		"typescript-eslint": "^8.39.0"
+	}
+}

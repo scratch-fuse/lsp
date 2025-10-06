@@ -1,0 +1,55 @@
+{
+	"$schema": "https://raw.githubusercontent.com/martinring/tmlanguage/master/tmlanguage.json",
+	"name": "FUSE",
+	"patterns": [
+		{
+			"include": "#keywords"
+		},
+		{
+			"include": "#strings"
+		},
+		{
+			"include": "#comments"
+		},
+		{
+			"include": "#numbers"
+		}
+	],
+	"repository": {
+		"keywords": {
+			"patterns": [{
+				"name": "keyword.control.fuse",
+				"match": "\\b(fn|let|global|if|else|while|for|loop|return|namespace|once|void|bool|any)\\b"
+			}]
+		},
+		"strings": {
+			"name": "string.quoted.double.fuse",
+			"begin": "\"",
+			"end": "\"",
+			"patterns": [
+				{
+					"name": "constant.character.escape.fuse",
+					"match": "\\\\."
+				}
+			]
+		},
+		"comments": {
+			"patterns": [
+				{
+					"name": "comment.line.double-slash.fuse",
+					"match": "//.*$"
+				},
+				{
+					"name": "comment.block.fuse",
+					"begin": "/\\*",
+					"end": "\\*/"
+				}
+			]
+		},
+		"numbers": {
+			"name": "constant.numeric.fuse",
+			"match": "\\b\\d+(\\.\\d+)?\\b"
+		}
+	},
+	"scopeName": "source.fuse"
+}

@@ -1,0 +1,23 @@
+{
+	"name": "@scratch-fuse/lsp-server",
+	"description": "Server part of the FUSE language server",
+	"version": "1.0.0",
+	"author": "FurryR",
+	"license": "MPL-2.0",
+	"engines": {
+		"node": "*"
+	},
+	"repository": {
+		"type": "git",
+		"url": "https://github.com/scratch-fuse/lsp"
+	},
+	"dependencies": {
+		"@scratch-fuse/builtins": "github:scratch-fuse/builtins#build",
+		"@scratch-fuse/compiler": "github:scratch-fuse/compiler#build",
+		"@scratch-fuse/core": "github:scratch-fuse/core#build",
+		"@scratch-fuse/utility": "github:scratch-fuse/utility#build",
+		"vscode-languageserver": "^9.0.1",
+		"vscode-languageserver-textdocument": "^1.0.11"
+	},
+	"scripts": {}
+}
