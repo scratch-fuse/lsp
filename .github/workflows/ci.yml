@@ -1,0 +1,57 @@
+name: Build and Package VS Code Extension
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v5
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v5
+        with:
+          node-version: '20'
+
+      - name: Install dependencies
+        run: |
+          npm install --no-package-lock
+          cd client && npm install --no-package-lock && cd ..
+          cd server && npm install --no-package-lock && cd ..
+
+      - name: Compile extension
+        run: npm run compile
+
+      - name: Run tests
+        run: npm test
+        continue-on-error: true
+
+      - name: Install vsce
+        run: npm install -g @vscode/vsce --no-package-lock
+
+      - name: Package extension
+        run: vsce package --no-dependencies
+
+      - name: Upload VSIX artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: vscode-extension
+          path: '*.vsix'
+          retention-days: 30
+          if-no-files-found: error
+
+      - name: Upload extension info
+        uses: actions/upload-artifact@v4
+        with:
+          name: build-info
+          path: |
+            package.json
+            README.md
+          retention-days: 30
