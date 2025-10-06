@@ -660,7 +660,9 @@ connection.onCompletion(
               }
               signature += ')';
               if (funcDecl.returnType) {
-                signature += ` -> ${funcDecl.returnType.name}`;
+                signature += ` ${funcDecl.once ? 'once ' : ''}-> ${
+                  funcDecl.returnType.name
+                }`;
               }
 
               completionItems.push({
@@ -885,7 +887,9 @@ connection.onCompletion(
             }
             signature += ')';
             if (funcDecl.returnType) {
-              signature += ` -> ${funcDecl.returnType.name}`;
+              signature += ` ${funcDecl.once ? 'once ' : ''}-> ${
+                funcDecl.returnType.name
+              }`;
             }
 
             completionItems.push({
@@ -1314,7 +1318,9 @@ connection.onHover(params => {
         }
         signature += ')';
         if (funcDecl.returnType) {
-          signature += ` -> ${funcDecl.returnType.name}`;
+          signature += ` ${funcDecl.once ? 'once ' : ''}-> ${
+            funcDecl.returnType.name
+          }`;
         }
 
         const hover: Hover = {
@@ -1536,7 +1542,9 @@ connection.onSignatureHelp(params => {
 
         label += `)`;
         if (funcDecl.returnType && funcDecl.returnType.name) {
-          label += ` -> ${funcDecl.returnType.name}`;
+          label += ` ${funcDecl.once ? 'once ' : ''}-> ${
+            funcDecl.returnType.name
+          }`;
         }
 
         const signatureHelp: SignatureHelp = {
