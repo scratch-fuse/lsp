@@ -33,7 +33,7 @@ jobs:
         run: npm install -g @vscode/vsce --no-package-lock
 
       - name: Package extension
-        run: vsce package --no-dependencies
+        run: npx vsce package --no-dependencies
 
       - name: Upload VSIX artifact
         uses: actions/upload-artifact@v4

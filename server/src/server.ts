@@ -65,6 +65,18 @@ const connection = createConnection(ProposedFeatures.all);
 // Create a simple text document manager.
 const documents: TextDocuments<TextDocument> = new TextDocuments(TextDocument);
 
+// Configuration interface
+interface FuseSettings {
+  maxLineLength: number;
+}
+
+// Default settings
+const defaultSettings: FuseSettings = { maxLineLength: 2500 };
+let globalSettings: FuseSettings = defaultSettings;
+
+// Cache the settings of all open documents
+const documentSettings: Map<string, Thenable<FuseSettings>> = new Map();
+
 // Cache AST for each document
 const documentASTs: Map<string, ASTNode> = new Map();
 
@@ -215,6 +227,38 @@ connection.onInitialized(() => {
   }
 });
 
+connection.onDidChangeConfiguration(change => {
+  if (hasConfigurationCapability) {
+    // Reset all cached document settings
+    documentSettings.clear();
+  } else {
+    globalSettings = <FuseSettings>(
+      (change.settings.fuse || defaultSettings)
+    );
+  }
+});
+
+// Get the settings for a resource
+function getDocumentSettings(resource: string): Thenable<FuseSettings> {
+  if (!hasConfigurationCapability) {
+    return Promise.resolve(globalSettings);
+  }
+  let result = documentSettings.get(resource);
+  if (!result) {
+    result = connection.workspace.getConfiguration({
+      scopeUri: resource,
+      section: 'fuse'
+    });
+    documentSettings.set(resource, result);
+  }
+  return result;
+}
+
+// Only keep settings for open documents
+documents.onDidClose(e => {
+  documentSettings.delete(e.document.uri);
+});
+
 // The content of a text document has changed. This event is emitted
 // when the text document first opened or when its content has changed.
 documents.onDidChangeContent(change => {
@@ -242,11 +286,31 @@ async function validateDocumentAndGetDiagnostics(
 ): Promise<Diagnostic[]> {
   const text = textDocument.getText();
   const diagnostics: Diagnostic[] = [];
+  
+  // Get settings for this document
+  const settings = await getDocumentSettings(textDocument.uri);
+
+  // Check line length to prevent performance issues (if limit is set)
+  if (settings.maxLineLength > 0) {
+    const lines = text.split('\n');
+    for (let i = 0; i < lines.length; i++) {
+      const line = lines[i];
+      if (line.length > settings.maxLineLength) {
+        diagnostics.push({
+          severity: DiagnosticSeverity.Warning,
+          range: {
+            start: { line: i, character: settings.maxLineLength },
+            end: { line: i, character: line.length }
+          },
+          message: `Line ${i + 1} is too long (${line.length} characters). Maximum line length is ${settings.maxLineLength} characters. This may affect parsing performance.`,
+          source: 'fuse'
+        });
+      }
+    }
+  }
 
   try {
-    const lexer = new Lexer(text);
-    const tokens = lexer.all();
-    const parser = new Parser(tokens);
+    const parser = new Parser(new Lexer(text));
     const ast = parser.parse();
 
     // Get program info and compile
@@ -336,7 +400,7 @@ async function validateDocumentAndGetDiagnostics(
 const fuseTypeKeywords = new Set(['any', 'void', 'bool']);
 
 // Semantic Tokens Support
-connection.languages.semanticTokens.on((params: SemanticTokensParams) => {
+connection.languages.semanticTokens.on(async (params: SemanticTokensParams) => {
   connection.console.log(
     '📝 Semantic tokens requested for: ' + params.textDocument.uri
   );
@@ -346,6 +410,7 @@ connection.languages.semanticTokens.on((params: SemanticTokensParams) => {
   }
 
   const text = document.getText();
+  
   const builder = new SemanticTokensBuilder();
 
   // Get function names and namespace names from AST and compilation info
@@ -375,7 +440,18 @@ connection.languages.semanticTokens.on((params: SemanticTokensParams) => {
 
   try {
     const lexer = new Lexer(text);
-    const tokens = lexer.all();
+    const tokens: Token[] = [];
+    
+    // Collect all tokens from lexer
+    try {
+      while (true) {
+        const token = lexer.next();
+        if (!token) break;
+        tokens.push(token);
+      }
+    } catch (e) {
+      // Lexer reached end of input
+    }
 
     for (let i = 0; i < tokens.length; i++) {
       const token = tokens[i];
@@ -524,13 +600,14 @@ function encodeTokenModifiers(modifiers: string[]): number {
 
 // This handler provides the initial list of the completion items.
 connection.onCompletion(
-  (textDocumentPosition: TextDocumentPositionParams): CompletionItem[] => {
+  async (textDocumentPosition: TextDocumentPositionParams): Promise<CompletionItem[]> => {
     const document = documents.get(textDocumentPosition.textDocument.uri);
     if (!document) {
       return [];
     }
 
     const text = document.getText();
+    
     const offset = document.offsetAt(textDocumentPosition.position);
 
     // Check if we're inside a function call (in parameter position)
@@ -1092,11 +1169,13 @@ connection.onDocumentSymbol(params => {
 });
 
 // Definition provider - go to definition
-connection.onDefinition(params => {
+connection.onDefinition(async params => {
   const document = documents.get(params.textDocument.uri);
   if (!document) {
     return null;
   }
+  
+  const text = document.getText();
 
   const ast = documentASTs.get(params.textDocument.uri);
   if (!ast || ast.type !== 'Program') {
@@ -1106,7 +1185,6 @@ connection.onDefinition(params => {
   const program = ast as Program;
 
   // Get word at cursor position
-  const text = document.getText();
   const offset = document.offsetAt(params.position);
 
   // Find word boundaries
@@ -1185,11 +1263,13 @@ connection.onDefinition(params => {
 });
 
 // Hover provider - show definition on hover
-connection.onHover(params => {
+connection.onHover(async params => {
   const document = documents.get(params.textDocument.uri);
   if (!document) {
     return null;
   }
+  
+  const text = document.getText();
 
   const ast = documentASTs.get(params.textDocument.uri);
   if (!ast || ast.type !== 'Program') {
@@ -1199,7 +1279,6 @@ connection.onHover(params => {
   const program = ast as Program;
 
   // Get word at cursor position
-  const text = document.getText();
   const offset = document.offsetAt(params.position);
 
   // First, find the word at cursor position
@@ -1366,11 +1445,13 @@ connection.onHover(params => {
 });
 
 // Signature help provider - parameter hints when calling functions
-connection.onSignatureHelp(params => {
+connection.onSignatureHelp(async params => {
   const document = documents.get(params.textDocument.uri);
   if (!document) {
     return null;
   }
+  
+  const text = document.getText();
 
   const ast = documentASTs.get(params.textDocument.uri);
   if (!ast || ast.type !== 'Program') {
@@ -1380,7 +1461,6 @@ connection.onSignatureHelp(params => {
   const program = ast as Program;
 
   // Get text up to cursor
-  const text = document.getText();
   const offset = document.offsetAt(params.position);
   const textBeforeCursor = text.substring(0, offset);
 
@@ -1567,11 +1647,13 @@ connection.onSignatureHelp(params => {
 });
 
 // References provider - find all references to a symbol
-connection.onReferences(params => {
+connection.onReferences(async params => {
   const document = documents.get(params.textDocument.uri);
   if (!document) {
     return null;
   }
+  
+  const text = document.getText();
 
   const ast = documentASTs.get(params.textDocument.uri);
   if (!ast || ast.type !== 'Program') {
@@ -1579,7 +1661,6 @@ connection.onReferences(params => {
   }
 
   const program = ast as Program;
-  const text = document.getText();
   const offset = document.offsetAt(params.position);
 
   // Find word at cursor position
@@ -1661,7 +1742,18 @@ connection.onReferences(params => {
   // This is a simple approach that finds all textual occurrences
   try {
     const lexer = new Lexer(text);
-    const tokens = lexer.all();
+    const tokens: Token[] = [];
+    
+    // Collect all tokens from lexer
+    try {
+      while (true) {
+        const token = lexer.next();
+        if (!token) break;
+        tokens.push(token);
+      }
+    } catch (e) {
+      // Lexer reached end of input
+    }
 
     for (const token of tokens) {
       if (token.type === TokenType.Identifier && token.value === word) {

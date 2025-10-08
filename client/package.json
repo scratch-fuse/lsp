@@ -2,6 +2,7 @@
 	"name": "@scratch-fuse/lsp-client",
 	"description": "VSCode part of the FUSE language server",
 	"author": "FurryR",
+	"publisher": "FurryR",
 	"license": "MPL-2.0",
 	"version": "0.0.1",
 	"repository": {

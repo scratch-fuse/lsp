@@ -3,6 +3,7 @@
 	"description": "Server part of the FUSE language server",
 	"version": "1.0.0",
 	"author": "FurryR",
+	"publisher": "FurryR",
 	"license": "MPL-2.0",
 	"engines": {
 		"node": "*"
